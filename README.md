@@ -27,7 +27,9 @@
 | Linux (AppImage) | [Home.Inspector_0.1.0_amd64.AppImage](https://github.com/TreenethLin/home-inspector/releases/download/v0.1.0/Home.Inspector_0.1.0_amd64.AppImage) |
 | Linux (deb) | [Home.Inspector_0.1.0_amd64.deb](https://github.com/TreenethLin/home-inspector/releases/download/v0.1.0/Home.Inspector_0.1.0_amd64.deb) |
 
-> **macOS**: ครั้งแรกที่เปิดต้อง right-click → Open เพื่อ bypass Gatekeeper (app ยังไม่ได้ sign)
+> **macOS**: ต้องใช้ **macOS 13.3 (Ventura) ขึ้นไป** — เวอร์ชันเก่ากว่านี้จะเปิดไม่ได้เพราะ UI (Tailwind v4) ต้องใช้ WebKit ใหม่ (Safari 16.4+)
+>
+> ครั้งแรกที่เปิดต้อง right-click → Open เพื่อ bypass Gatekeeper (app ยังไม่ได้ sign)
 
 ---
 
