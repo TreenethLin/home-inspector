@@ -1,8 +1,23 @@
 import type { Report } from "./types";
 
-const tauri = () => (globalThis as any).__TAURI__;
+// Tauri v2 always injects `window.isTauri` (unlike `__TAURI__`, which only
+// exists when `withGlobalTauri: true`). Matches @tauri-apps/api/core isTauri().
+export const isTauri = () => !!(globalThis as any).isTauri;
 
-export const isTauri = () => !!tauri();
+// Open the print/PDF preview. In the browser a new tab inherits sessionStorage;
+// a Tauri WebviewWindow does not, so the payload travels via localStorage.
+export async function openPrint() {
+  if (!isTauri()) { window.open("/print/", "_blank"); return; }
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  // ponytail: unique label avoids "label already exists" races on re-export;
+  // stale windows just linger, which is harmless.
+  new WebviewWindow(`print-${Date.now()}`, {
+    url: "/print/",
+    title: "พิมพ์ / บันทึก PDF",
+    width: 900,
+    height: 1000,
+  });
+}
 
 // ---- photo picking ----
 export async function pickPhotos(): Promise<{ buffer: ArrayBuffer; type: "jpeg" | "png" }[]> {

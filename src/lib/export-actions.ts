@@ -1,7 +1,7 @@
 "use client";
 import type { Report } from "./types";
 import { fillTemplate } from "./excel";
-import { saveBytes, writeJob, readJob } from "./tauri-bridge";
+import { saveBytes, writeJob, readJob, openPrint } from "./tauri-bridge";
 
 let templateCache: ArrayBuffer | null = null;
 
@@ -18,7 +18,7 @@ export async function exportXlsx(report: Report) {
   await saveBytes(name, buf, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }
 
-// ArrayBuffer → base64 data URL for JSON-safe sessionStorage serialization
+// ArrayBuffer → base64 data URL for JSON-safe localStorage serialization
 function photoToDataUrl(buf: ArrayBuffer, type: "jpeg" | "png"): string {
   const bytes = new Uint8Array(buf);
   let binary = "";
@@ -37,8 +37,9 @@ export async function exportPdf(report: Report) {
       })),
     })),
   };
-  sessionStorage.setItem("print-report", JSON.stringify(payload));
-  window.open("/print/", "_blank");
+  // localStorage (not sessionStorage): shared across the Tauri print webview
+  localStorage.setItem("print-report", JSON.stringify(payload));
+  await openPrint();
 }
 
 export async function saveJob(report: Report) {

@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "print",
+  "description": "Print-preview windows: native print only (least privilege — no fs/sql/dialog)",
+  "windows": [
+    "print-*"
+  ],
+  "permissions": [
+    "core:default",
+    "core:webview:allow-print"
+  ]
+}
