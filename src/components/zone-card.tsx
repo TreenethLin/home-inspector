@@ -1,7 +1,6 @@
 "use client";
 import { useReport } from "@/store/report-store";
 import type { Zone } from "@/lib/types";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -11,7 +10,6 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { ROOM_TYPES, CATEGORIES } from "@/lib/constants";
 import { ItemRow } from "./item-row";
 import { Plus, Trash2 } from "lucide-react";
@@ -20,16 +18,34 @@ function toggle(arr: string[], v: string) {
   return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
 }
 
-function ZoneCard({ zone }: { zone: Zone }) {
+function ZoneCard({ zone, index }: { zone: Zone; index: number }) {
   const { updateZone, removeZone, addItem } = useReport();
+  const zoneNum = String(index + 1).padStart(2, "0");
+
   return (
-    <Card>
-      <CardHeader className="flex-row items-center gap-2 space-y-0 pb-3">
+    <div
+      className="rounded-lg border overflow-hidden"
+      style={{ borderColor: "var(--border)", borderLeft: "3px solid var(--primary)" }}
+    >
+      {/* Zone header */}
+      <div
+        className="flex items-center gap-3 px-4 py-2.5"
+        style={{ background: "var(--secondary)", borderBottom: "1px solid var(--border)" }}
+      >
+        {/* Binder tab badge */}
+        <div className="zone-tab" aria-label={`Zone ${zoneNum}`}>
+          Z{zoneNum}
+        </div>
+
+        {/* Room type */}
         <Select
           value={zone.roomType}
           onValueChange={(v) => updateZone(zone.id, { roomType: v as Zone["roomType"] })}
         >
-          <SelectTrigger className="w-40">
+          <SelectTrigger
+            className="w-36 h-8 text-sm font-medium"
+            style={{ background: "#fff", borderColor: "var(--border)" }}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -40,41 +56,91 @@ function ZoneCard({ zone }: { zone: Zone }) {
             ))}
           </SelectContent>
         </Select>
+
+        {/* Zone name input */}
         <Input
-          className="flex-1"
-          placeholder="ชื่อ zone เช่น 01) ห้องนอน - 1"
+          className="flex-1 h-8 text-sm"
+          style={{ background: "#fff", borderColor: "var(--border)" }}
+          placeholder={`เช่น ${zoneNum}) ห้องนอน - 1`}
           value={zone.name}
           onChange={(e) => updateZone(zone.id, { name: e.target.value })}
         />
-        <Button variant="ghost" size="sm" onClick={() => removeZone(zone.id)}>
-          <Trash2 />
+
+        {/* Item count badge */}
+        {zone.items.length > 0 && (
+          <span
+            className="shrink-0 text-xs px-2 py-0.5 rounded-full font-medium"
+            style={{ background: "var(--primary)", color: "#fff", opacity: 0.85 }}
+          >
+            {zone.items.length} รายการ
+          </span>
+        )}
+
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 shrink-0"
+          style={{ color: "var(--muted-foreground)" }}
+          onClick={() => removeZone(zone.id)}
+          aria-label="ลบ zone"
+        >
+          <Trash2 className="h-4 w-4" />
         </Button>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div>
-          <Label className="text-xs text-muted-foreground mb-2 block">หมวดงาน</Label>
-          <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((c) => (
-              <Button
-                key={c.code}
-                type="button"
-                size="sm"
-                variant={zone.categories.includes(c.code) ? "default" : "outline"}
-                onClick={() => updateZone(zone.id, { categories: toggle(zone.categories, c.code) })}
-              >
-                {c.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-        {zone.items.map((it) => (
-          <ItemRow key={it.id} zoneId={zone.id} item={it} />
+      </div>
+
+      {/* Category toggles */}
+      <div
+        className="flex flex-wrap gap-1.5 px-4 py-2.5"
+        style={{ borderBottom: "1px solid var(--border)", background: "#fafcff" }}
+      >
+        <span className="text-xs font-semibold self-center mr-1" style={{ color: "var(--muted-foreground)" }}>
+          หมวดงาน:
+        </span>
+        {CATEGORIES.map((c) => {
+          const active = zone.categories.includes(c.code);
+          return (
+            <button
+              key={c.code}
+              type="button"
+              onClick={() => updateZone(zone.id, { categories: toggle(zone.categories, c.code) })}
+              className="text-xs px-2.5 py-0.5 rounded-full border transition-colors"
+              style={{
+                background: active ? "var(--primary)" : "#fff",
+                color: active ? "#fff" : "var(--primary)",
+                borderColor: "var(--primary)",
+                fontWeight: active ? 700 : 400,
+              }}
+            >
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Items */}
+      <div className="divide-y divide-border">
+        {zone.items.map((it, i) => (
+          <ItemRow key={it.id} zoneId={zone.id} item={it} itemIndex={i} />
         ))}
-        <Button variant="outline" size="sm" onClick={() => addItem(zone.id)}>
-          <Plus /> เพิ่มรายการ
+      </div>
+
+      {/* Add item */}
+      <div
+        className="px-4 py-2.5"
+        style={{ borderTop: zone.items.length > 0 ? "1px solid var(--border)" : "none", background: "#fafcff" }}
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 text-xs"
+          style={{ background: "#fff", borderColor: "var(--border)" }}
+          onClick={() => addItem(zone.id)}
+        >
+          <Plus className="h-3 w-3" />
+          เพิ่มรายการ
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -82,8 +148,8 @@ export function ZoneList() {
   const { report } = useReport();
   return (
     <div className="space-y-4">
-      {report.zones.map((z) => (
-        <ZoneCard key={z.id} zone={z} />
+      {report.zones.map((z, i) => (
+        <ZoneCard key={z.id} zone={z} index={i} />
       ))}
     </div>
   );

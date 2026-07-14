@@ -1,31 +1,68 @@
 "use client";
 import { useReport } from "@/store/report-store";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { Report } from "@/lib/types";
 
-const FIELDS: { k: keyof Report["meta"]; label: string }[] = [
-  { k: "client", label: "ลูกค้า" },
-  { k: "project", label: "ชื่อโครงการ" },
-  { k: "location", label: "ที่ตั้งโครงการ" },
+const FIELDS: { k: keyof Report["meta"]; label: string; span?: boolean }[] = [
+  { k: "client",    label: "ลูกค้า" },
+  { k: "project",   label: "ชื่อโครงการ" },
+  { k: "location",  label: "ที่ตั้งโครงการ", span: true },
   { k: "inspector", label: "ผู้ตรวจสอบ" },
-  { k: "date", label: "วันที่" },
+  { k: "date",      label: "วันที่ตรวจสอบ" },
 ];
 
 export function MetaForm() {
   const { report, setMeta } = useReport();
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      {FIELDS.map((f) => (
-        <div key={f.k} className="grid gap-1.5">
-          <Label>{f.label}</Label>
-          <Input
-            value={report.meta[f.k]}
-            onChange={(e) => setMeta(f.k, e.target.value)}
-            type={f.k === "date" ? "date" : "text"}
-          />
+    <div className="rounded-lg border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+      {/* Header band matching the print form */}
+      <div
+        className="px-4 py-2 flex items-center gap-3"
+        style={{ background: "var(--primary)", color: "#fff" }}
+      >
+        <div
+          className="w-6 h-6 rounded border border-white/30 flex items-center justify-center text-xs opacity-70"
+          aria-hidden
+        >
+          ☑
         </div>
-      ))}
+        <div>
+          <div className="text-xs tracking-widest uppercase opacity-70">Inspection Report</div>
+          <div className="text-sm font-semibold leading-tight">ข้อมูลโครงการ</div>
+        </div>
+      </div>
+
+      {/* Fields grid */}
+      <div
+        className="grid grid-cols-1 md:grid-cols-2 gap-0"
+        style={{ background: "#fff" }}
+      >
+        {FIELDS.map((f) => (
+          <div
+            key={f.k}
+            className={`flex items-center border-b ${f.span ? "md:col-span-2" : ""}`}
+            style={{ borderColor: "var(--border)" }}
+          >
+            <span
+              className="shrink-0 w-36 px-3 py-2 text-xs font-semibold border-r"
+              style={{
+                background: "var(--secondary)",
+                color: "var(--primary)",
+                borderColor: "var(--border)",
+              }}
+            >
+              {f.label}
+            </span>
+            <Input
+              value={report.meta[f.k]}
+              onChange={(e) => setMeta(f.k, e.target.value)}
+              type={f.k === "date" ? "date" : "text"}
+              className="rounded-none border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm"
+              style={{ background: "#fff" }}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
