@@ -108,12 +108,12 @@ body { background: #e8e8e8; margin: 0; }
   font-size: 9.5pt;
 }
 .col-no    { width: 7mm; text-align: center; }
-.col-photo { width: 28mm; text-align: center; }
+.col-photo { width: 38mm; text-align: center; }
 .col-desc  { width: auto; }
 .col-stat  { width: 22mm; text-align: center; font-size: 8.5pt; }
 .col-note  { width: 28mm; font-size: 8.5pt; }
 
-.item-photo { max-width: 26mm; max-height: 34mm; object-fit: contain; }
+.item-photo { max-width: 36mm; max-height: 46mm; object-fit: contain; }
 
 .status-pass   { color: #1a7a1a; }
 .status-wait   { color: #c07000; }

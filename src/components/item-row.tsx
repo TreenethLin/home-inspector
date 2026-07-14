@@ -79,23 +79,8 @@ export function ItemRow({
 
         {/* ── Photo column ── */}
         <div className="shrink-0 flex flex-col items-center gap-1">
-          <input
-            type="file"
-            id={`up-${item.id}`}
-            className="hidden"
-            accept="image/jpeg,image/png"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              updateItem(zoneId, item.id, {
-                photo: await f.arrayBuffer(),
-                photoType: f.type === "image/png" ? "png" : "jpeg",
-              });
-            }}
-          />
-
           {photoUrl ? (
-            /* Thumbnail: click → lightbox, hover shows zoom icon */
+            /* Thumbnail: click → lightbox */
             <div className="relative group cursor-pointer" onClick={() => setLightbox(true)}>
               <img
                 src={photoUrl}
@@ -111,7 +96,10 @@ export function ItemRow({
             /* Empty state upload button */
             <button
               type="button"
-              onClick={() => document.getElementById(`up-${item.id}`)?.click()}
+              onClick={async () => {
+                const photos = await pickPhotos();
+                if (photos[0]) updateItem(zoneId, item.id, { photo: photos[0].buffer, photoType: photos[0].type });
+              }}
               className="h-20 w-20 rounded border border-dashed flex flex-col items-center justify-center gap-1 transition-colors hover:bg-secondary"
               style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
             >
@@ -120,29 +108,20 @@ export function ItemRow({
             </button>
           )}
 
-          {/* Sub-actions */}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => document.getElementById(`up-${item.id}`)?.click()}
-              className="text-[10px] underline"
-              style={{ color: "var(--muted-foreground)" }}
-            >
-              {photoUrl ? "เปลี่ยน" : "ไฟล์"}
-            </button>
+          {/* Change photo link (only when photo exists) */}
+          {photoUrl && (
             <button
               type="button"
               onClick={async () => {
                 const photos = await pickPhotos();
-                if (photos[0])
-                  updateItem(zoneId, item.id, { photo: photos[0].buffer, photoType: photos[0].type });
+                if (photos[0]) updateItem(zoneId, item.id, { photo: photos[0].buffer, photoType: photos[0].type });
               }}
               className="text-[10px] underline"
               style={{ color: "var(--muted-foreground)" }}
             >
-              โฟลเดอร์
+              เปลี่ยนรูป
             </button>
-          </div>
+          )}
         </div>
 
         {/* Main fields */}

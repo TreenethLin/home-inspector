@@ -73,6 +73,43 @@ function plainStyle(src: Partial<ExcelJS.Style>): Partial<ExcelJS.Style> {
   return s;
 }
 
+// Uniform type scale for the 22-row form block
+const ROW_SCALE: Record<number, { size: number; bold?: boolean }> = {
+  1:  { size: 9 },
+  2:  { size: 13, bold: true },
+  3:  { size: 13, bold: true },
+  4:  { size: 11 },
+  5:  { size: 11 },
+  6:  { size: 11 },
+  7:  { size: 10 },
+  8:  { size: 10 },
+  9:  { size: 10 },
+  10: { size: 11 },
+  11: { size: 9 },
+  12: { size: 10, bold: true },
+  13: { size: 11 }, 14: { size: 11 },
+  15: { size: 11 }, 16: { size: 11 },
+  17: { size: 11 }, 18: { size: 11 },
+  19: { size: 11 }, 20: { size: 11 },
+  21: { size: 11 },
+  22: { size: 9 },
+};
+
+function applyTypeScale(ws: ExcelJS.Worksheet): void {
+  for (let r = 1; r <= 22; r++) {
+    const spec = ROW_SCALE[r] ?? { size: 11 };
+    const row = ws.getRow(r);
+    for (let c = 1; c <= 8; c++) {
+      const cell = row.getCell(c);
+      cell.font = {
+        ...(cell.font ?? {}),
+        size: spec.size,
+        ...(spec.bold !== undefined ? { bold: spec.bold } : {}),
+      };
+    }
+  }
+}
+
 // Copy block 0 layout (rows 1-22, cols 1-8) from template sheet → destination sheet
 function copyBlock(srcWs: ExcelJS.Worksheet, dstWs: ExcelJS.Worksheet): void {
   const BLOCK_ROWS = 22;
@@ -109,6 +146,8 @@ function copyBlock(srcWs: ExcelJS.Worksheet, dstWs: ExcelJS.Worksheet): void {
   dstWs.pageSetup.fitToHeight = 1;
   dstWs.pageSetup.orientation = "portrait";
   if (srcWs.pageSetup.margins) dstWs.pageSetup.margins = srcWs.pageSetup.margins;
+
+  applyTypeScale(dstWs);
 }
 
 // Copy full sheet (for Summary)

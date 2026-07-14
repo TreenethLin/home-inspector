@@ -80,7 +80,7 @@ function stripPhotos(r: Report): unknown {
     ...r,
     zones: r.zones.map((z) => ({
       ...z,
-      items: z.items.map((it) => ({ ...it, photo: it.photo ? true : undefined })),
+      items: z.items.map((it) => ({ ...it, photo: undefined })),
     })),
   };
 }

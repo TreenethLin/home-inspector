@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "home-inspector",
+  "productName": "Home Inspector",
   "version": "0.1.0",
   "identifier": "com.inspector.home",
   "build": {
@@ -13,8 +13,10 @@
     "windows": [
       {
         "title": "Home Inspector",
-        "width": 800,
-        "height": 600,
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 680,
         "resizable": true,
         "fullscreen": false
       }
