@@ -27,7 +27,6 @@ function photoToDataUrl(buf: ArrayBuffer, type: "jpeg" | "png"): string {
 }
 
 export async function exportPdf(report: Report) {
-  // ArrayBuffer is not JSON-serializable — convert photos to data URLs first
   const payload = {
     ...report,
     zones: report.zones.map((z) => ({

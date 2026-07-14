@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 
-export type View = "create" | "documents" | "editor";
+export type View = "create" | "documents" | "editor" | "settings";
 
 interface NavCtx {
   view: View;
@@ -9,6 +9,7 @@ interface NavCtx {
   goCreate: () => void;
   goDocuments: () => void;
   goEditor: (id: string) => void;
+  goSettings: () => void;
 }
 
 const C = createContext<NavCtx | null>(null);
@@ -20,8 +21,9 @@ export function NavProvider({ children }: { children: ReactNode }) {
   const goCreate    = useCallback(() => { setView("create");    setActiveReportId(null); }, []);
   const goDocuments = useCallback(() => { setView("documents"); setActiveReportId(null); }, []);
   const goEditor    = useCallback((id: string) => { setView("editor"); setActiveReportId(id); }, []);
+  const goSettings  = useCallback(() => { setView("settings"); setActiveReportId(null); }, []);
 
-  return <C.Provider value={{ view, activeReportId, goCreate, goDocuments, goEditor }}>{children}</C.Provider>;
+  return <C.Provider value={{ view, activeReportId, goCreate, goDocuments, goEditor, goSettings }}>{children}</C.Provider>;
 }
 
 export function useNav() {

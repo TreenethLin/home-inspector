@@ -14,6 +14,7 @@ export function DocumentList() {
   const { loadReport: loadIntoStore } = useReport();
   const [rows, setRows] = useState<ReportSummary[]>([]);
   const [query, setQuery] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setRows(query.trim() ? await searchReports(query) : await listReports());
@@ -30,8 +31,13 @@ export function DocumentList() {
 
   async function remove(id: string, e: React.MouseEvent) {
     e.stopPropagation();
-    if (!confirm("ลบเอกสารนี้?")) return;
-    await deleteReport(id);
+    setConfirmId(id);
+  }
+
+  async function confirmDelete() {
+    if (!confirmId) return;
+    await deleteReport(confirmId);
+    setConfirmId(null);
     refresh();
     toast.success("ลบเอกสารแล้ว");
   }
@@ -122,6 +128,34 @@ export function DocumentList() {
           </table>
         )}
       </div>
+
+      {/* ── Delete confirm modal ── */}
+      {confirmId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: "rgba(0,0,0,0.55)" }}>
+          <div className="rounded-xl shadow-2xl p-8 flex flex-col items-center gap-5 w-80" style={{ background: "#fff" }}>
+            <div
+              className="w-14 h-14 rounded-full flex items-center justify-center"
+              style={{ background: "#fee2e2" }}
+            >
+              <Trash2 className="h-7 w-7" style={{ color: "#dc2626" }} />
+            </div>
+            <div className="text-center">
+              <div className="font-bold text-base">ลบเอกสารนี้?</div>
+              <div className="text-sm mt-1" style={{ color: "var(--muted-foreground)" }}>
+                การดำเนินการนี้ไม่สามารถย้อนกลับได้
+              </div>
+            </div>
+            <div className="flex gap-2 w-full">
+              <Button variant="outline" className="flex-1" onClick={() => setConfirmId(null)}>
+                ยกเลิก
+              </Button>
+              <Button className="flex-1" style={{ background: "#dc2626" }} onClick={confirmDelete}>
+                ลบ
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

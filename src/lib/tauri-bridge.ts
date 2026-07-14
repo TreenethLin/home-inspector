@@ -15,7 +15,7 @@ export async function pickPhotos(): Promise<{ buffer: ArrayBuffer; type: "jpeg" 
   for (const p of paths) {
     const bytes = await readFile(p);
     const ext = p.toLowerCase().endsWith(".png") ? "png" : "jpeg";
-    out.push({ buffer: bytes.buffer as ArrayBuffer, type: ext });
+    out.push({ buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), type: ext });
   }
   return out;
 }
@@ -102,7 +102,8 @@ export async function readJob(): Promise<Report | null> {
       for (const ext of ["jpeg", "png"] as const) {
         const p = `${dir}/photos/${z.id}-${it.id}.${ext}`;
         if (await exists(p)) {
-          it.photo = (await readFile(p)).buffer as ArrayBuffer;
+          const data = await readFile(p);
+          it.photo = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
           it.photoType = ext;
           break;
         }

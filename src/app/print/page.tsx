@@ -21,7 +21,7 @@ function ZoneForm({
 }: {
   report: Report;
   zone: Zone;
-  pageStart: number; // 1-based item index for this page
+  pageStart: number;
 }) {
   const m = report.meta;
   const items = zone.items.slice(pageStart - 1, pageStart - 1 + ITEMS_PER_PAGE);
@@ -31,9 +31,7 @@ function ZoneForm({
     <div className="form-page">
       {/* Header */}
       <div className="form-header">
-        <div className="logo-cell">
-          <div style={{ fontSize: "7pt", color: "#333" }}>LOGO</div>
-        </div>
+        <div className="logo-cell" />
         <div className="title-cell">
           <div className="title-th">รายงานการตรวจสอบ</div>
           <div className="title-en">INSPECTION REPORT</div>

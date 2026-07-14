@@ -9,7 +9,7 @@ export interface ReportRow {
   location: string;
   inspector: string;
   date: string;
-  data: string;       // full Report JSON (photos stripped)
+  data: string;       // full Report JSON (photos as base64)
   created_at: string;
   updated_at: string;
 }
@@ -52,49 +52,49 @@ async function db() {
   return _db;
 }
 
-// ── Photos stored as files in appDataDir/photos/{reportId}/ ──
-async function photosDir(reportId: string): Promise<string> {
-  const { appDataDir } = await import("@tauri-apps/api/path");
-  return `${await appDataDir()}photos/${reportId}`;
-}
+// ── Photo serialization (ArrayBuffer ↔ base64 in JSON) ──
 
-async function savePhotos(report: Report, reportId: string) {
-  const { writeFile, mkdir } = await import("@tauri-apps/plugin-fs");
-  const dir = await photosDir(reportId);
-  await mkdir(dir, { recursive: true });
-  for (const z of report.zones) {
-    for (const it of z.items) {
-      if (it.photo && it.photoType) {
-        await writeFile(`${dir}/${z.id}-${it.id}.${it.photoType}`, new Uint8Array(it.photo));
-      }
-    }
+function bufToBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  const CHUNK = 8192;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
   }
+  return btoa(binary);
 }
 
-async function loadPhotos(report: Report, reportId: string): Promise<Report> {
-  const { readFile, exists } = await import("@tauri-apps/plugin-fs");
-  const dir = await photosDir(reportId);
-  const zones = await Promise.all(report.zones.map(async (z) => ({
-    ...z,
-    items: await Promise.all(z.items.map(async (it) => {
-      for (const ext of ["jpeg", "png"] as const) {
-        const p = `${dir}/${z.id}-${it.id}.${ext}`;
-        if (await exists(p)) {
-          return { ...it, photo: (await readFile(p)).buffer as ArrayBuffer, photoType: ext };
-        }
-      }
-      return it;
-    })),
-  })));
-  return { ...report, zones };
+function base64ToBuf(b64: string): ArrayBuffer {
+  const binary = atob(b64);
+  const buf = new ArrayBuffer(binary.length);
+  const arr = new Uint8Array(buf);
+  for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+  return buf;
 }
 
-function stripPhotos(report: Report): Report {
+function encodeReport(report: Report): object {
   return {
     ...report,
     zones: report.zones.map((z) => ({
       ...z,
-      items: z.items.map((it) => ({ ...it, photo: undefined })),
+      items: z.items.map((it) => ({
+        ...it,
+        photo: it.photo ? bufToBase64(it.photo) : undefined,
+      })),
+    })),
+  };
+}
+
+function decodeReport(raw: object): Report {
+  const r = raw as any;
+  return {
+    ...r,
+    zones: r.zones.map((z: any) => ({
+      ...z,
+      items: z.items.map((it: any) => ({
+        ...it,
+        photo: it.photo ? base64ToBuf(it.photo) : undefined,
+      })),
     })),
   };
 }
@@ -107,25 +107,23 @@ function now() {
 
 export async function createReport(report: Report, id: string): Promise<void> {
   if (!isTauri()) { lsCreate(id, report); return; }
-  await savePhotos(report, id);
   const ts = now();
   const conn = await db();
   await conn.execute(
     `INSERT INTO reports (id, client, project, location, inspector, date, data, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [id, report.meta.client, report.meta.project, report.meta.location,
-     report.meta.inspector, report.meta.date, JSON.stringify(stripPhotos(report)), ts, ts],
+     report.meta.inspector, report.meta.date, JSON.stringify(encodeReport(report)), ts, ts],
   );
 }
 
 export async function updateReport(report: Report, id: string): Promise<void> {
   if (!isTauri()) { lsUpdate(id, report); return; }
-  await savePhotos(report, id);
   const conn = await db();
   await conn.execute(
     `UPDATE reports SET client=?, project=?, location=?, inspector=?, date=?, data=?, updated_at=? WHERE id=?`,
     [report.meta.client, report.meta.project, report.meta.location,
-     report.meta.inspector, report.meta.date, JSON.stringify(stripPhotos(report)), now(), id],
+     report.meta.inspector, report.meta.date, JSON.stringify(encodeReport(report)), now(), id],
   );
 }
 
@@ -134,8 +132,7 @@ export async function loadReport(id: string): Promise<Report | null> {
   const conn = await db();
   const rows = await conn.select<ReportRow[]>("SELECT * FROM reports WHERE id = ?", [id]);
   if (!rows.length) return null;
-  const report = JSON.parse(rows[0].data) as Report;
-  return loadPhotos(report, id);
+  return decodeReport(JSON.parse(rows[0].data));
 }
 
 export async function listReports(): Promise<ReportSummary[]> {
@@ -164,11 +161,11 @@ export async function searchReports(q: string): Promise<ReportSummary[]> {
   );
 }
 
-// ── localStorage fallback (web / dev mode, photos not persisted) ──
+// ── localStorage fallback (web / dev mode) ──
 
 const LS_KEY = "reports-index";
 
-interface LsEntry { id: string; report: Report; created_at: string; updated_at: string; }
+interface LsEntry { id: string; report: object; created_at: string; updated_at: string; }
 
 function lsAll(): LsEntry[] {
   try { return JSON.parse(localStorage.getItem(LS_KEY) ?? "[]"); } catch { return []; }
@@ -178,24 +175,28 @@ function lsSave(entries: LsEntry[]) {
 }
 function lsCreate(id: string, report: Report) {
   const ts = now();
-  lsSave([...lsAll(), { id, report: stripPhotos(report), created_at: ts, updated_at: ts }]);
+  lsSave([...lsAll(), { id, report: encodeReport(report), created_at: ts, updated_at: ts }]);
 }
 function lsUpdate(id: string, report: Report) {
-  lsSave(lsAll().map((e) => e.id === id ? { ...e, report: stripPhotos(report), updated_at: now() } : e));
+  lsSave(lsAll().map((e) => e.id === id ? { ...e, report: encodeReport(report), updated_at: now() } : e));
 }
 function lsLoad(id: string): Report | null {
-  return lsAll().find((e) => e.id === id)?.report ?? null;
+  const entry = lsAll().find((e) => e.id === id);
+  return entry ? decodeReport(entry.report) : null;
 }
 function lsList(): ReportSummary[] {
-  return lsAll().sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map((e) => ({
-    id: e.id,
-    client: e.report.meta.client,
-    project: e.report.meta.project,
-    location: e.report.meta.location,
-    date: e.report.meta.date,
-    created_at: e.created_at,
-    updated_at: e.updated_at,
-  }));
+  return lsAll().sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map((e) => {
+    const r = e.report as any;
+    return {
+      id: e.id,
+      client: r.meta?.client ?? "",
+      project: r.meta?.project ?? "",
+      location: r.meta?.location ?? "",
+      date: r.meta?.date ?? "",
+      created_at: e.created_at,
+      updated_at: e.updated_at,
+    };
+  });
 }
 function lsSearch(q: string): ReportSummary[] {
   const lq = q.toLowerCase();

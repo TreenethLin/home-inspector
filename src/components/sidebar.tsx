@@ -1,20 +1,31 @@
 "use client";
 import { useNav } from "@/store/nav-store";
-import { useReport } from "@/store/report-store";
-import { FilePlus2, FolderOpen } from "lucide-react";
-
-const NAV = [
-  { id: "create",    label: "สร้าง",    icon: FilePlus2 },
-  { id: "documents", label: "เอกสาร",   icon: FolderOpen },
-] as const;
+import { FilePlus2, FolderOpen, Settings } from "lucide-react";
 
 export function Sidebar() {
-  const { view, goCreate, goDocuments } = useNav();
-  const { reset } = useReport();
+  const { view, goCreate, goDocuments, goSettings } = useNav();
 
-  function navigate(id: typeof NAV[number]["id"]) {
-    if (id === "create") { reset(); goCreate(); }
-    else goDocuments();
+  function navBtn(
+    label: string,
+    Icon: React.ElementType,
+    active: boolean,
+    onClick: () => void,
+  ) {
+    return (
+      <button
+        key={label}
+        type="button"
+        onClick={onClick}
+        className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium text-left transition-colors"
+        style={{
+          background: active ? "var(--primary)" : "transparent",
+          color: active ? "#fff" : "var(--foreground)",
+        }}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        {label}
+      </button>
+    );
   }
 
   return (
@@ -31,27 +42,17 @@ export function Sidebar() {
         <span className="text-sm font-semibold text-white leading-tight">รายงานตรวจสอบบ้าน</span>
       </div>
 
-      {/* Nav items */}
+      {/* Main nav */}
       <nav className="flex flex-col gap-1 p-2 flex-1">
-        {NAV.map(({ id, label, icon: Icon }) => {
-          const active = view === id || (view === "editor" && id === "documents");
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => navigate(id)}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium text-left transition-colors"
-              style={{
-                background: active ? "var(--primary)" : "transparent",
-                color: active ? "#fff" : "var(--foreground)",
-              }}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </button>
-          );
-        })}
+        {navBtn("สร้าง",   FilePlus2,  view === "create", goCreate)}
+        {navBtn("เอกสาร", FolderOpen, view === "documents" || view === "editor",
+          goDocuments)}
       </nav>
+
+      {/* Bottom: settings */}
+      <div className="p-2 border-t" style={{ borderColor: "var(--border)" }}>
+        {navBtn("ตั้งค่า", Settings, view === "settings", goSettings)}
+      </div>
     </aside>
   );
 }

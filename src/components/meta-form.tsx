@@ -1,6 +1,9 @@
 "use client";
 import { useReport } from "@/store/report-store";
+import { useSettings } from "@/store/settings-store";
 import { Input } from "@/components/ui/input";
+import { ComboInput } from "@/components/combo-input";
+import { DatePicker } from "@/components/date-picker";
 import type { Report } from "@/lib/types";
 
 const FIELDS: { k: keyof Report["meta"]; label: string; span?: boolean }[] = [
@@ -13,9 +16,10 @@ const FIELDS: { k: keyof Report["meta"]; label: string; span?: boolean }[] = [
 
 export function MetaForm() {
   const { report, setMeta } = useReport();
+  const { settings } = useSettings();
+
   return (
-    <div className="rounded-lg border overflow-hidden" style={{ borderColor: "var(--border)" }}>
-      {/* Header band matching the print form */}
+    <div className="rounded-lg border" style={{ borderColor: "var(--border)" }}>
       <div
         className="px-4 py-2 flex items-center gap-3"
         style={{ background: "var(--primary)", color: "#fff" }}
@@ -32,11 +36,7 @@ export function MetaForm() {
         </div>
       </div>
 
-      {/* Fields grid */}
-      <div
-        className="grid grid-cols-1 md:grid-cols-2 gap-0"
-        style={{ background: "#fff" }}
-      >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-0" style={{ background: "#fff" }}>
         {FIELDS.map((f) => (
           <div
             key={f.k}
@@ -45,21 +45,32 @@ export function MetaForm() {
           >
             <span
               className="shrink-0 w-36 px-3 py-2 text-xs font-semibold border-r"
-              style={{
-                background: "var(--secondary)",
-                color: "var(--primary)",
-                borderColor: "var(--border)",
-              }}
+              style={{ background: "var(--secondary)", color: "var(--primary)", borderColor: "var(--border)" }}
             >
               {f.label}
             </span>
-            <Input
-              value={report.meta[f.k]}
-              onChange={(e) => setMeta(f.k, e.target.value)}
-              type={f.k === "date" ? "date" : "text"}
-              className="rounded-none border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm"
-              style={{ background: "#fff" }}
-            />
+
+            {f.k === "inspector" ? (
+              <ComboInput
+                value={report.meta.inspector}
+                onChange={(v) => setMeta("inspector", v)}
+                options={settings.inspectors}
+                placeholder="ชื่อผู้ตรวจสอบ"
+              />
+            ) : f.k === "date" ? (
+              <DatePicker
+                value={report.meta.date}
+                onChange={(v) => setMeta("date", v)}
+                inline
+              />
+            ) : (
+              <Input
+                value={report.meta[f.k]}
+                onChange={(e) => setMeta(f.k, e.target.value)}
+                className="rounded-none border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm"
+                style={{ background: "#fff" }}
+              />
+            )}
           </div>
         ))}
       </div>
