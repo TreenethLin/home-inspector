@@ -188,17 +188,18 @@ export function ItemRow({
         >
           {(
             [
-              ["cause",     "สาเหตุปัญหา"],
-              ["fixer",     "ผู้แก้ไข"],
-              ["notified",  "วันที่แจ้ง"],
-              ["due",       "กำหนดแล้วเสร็จ"],
+              ["cause",     "สาเหตุปัญหา",    "text"],
+              ["fixer",     "ผู้แก้ไข",        "text"],
+              ["notified",  "วันที่แจ้ง",      "date"],
+              ["due",       "กำหนดแล้วเสร็จ", "date"],
             ] as const
-          ).map(([k, l]) => (
+          ).map(([k, l, t]) => (
             <div key={k} className="grid gap-1">
               <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>
                 {l}
               </label>
               <Input
+                type={t}
                 value={item[k]}
                 onChange={(e) => updateItem(zoneId, item.id, { [k]: e.target.value })}
                 className="h-8 text-sm"

@@ -1,12 +1,12 @@
 "use client";
+import { useState } from "react";
 import { useReport } from "@/store/report-store";
-import type { Zone } from "@/lib/types";
+import type { Zone, RoomType } from "@/lib/types";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,35 @@ import { Plus, Trash2 } from "lucide-react";
 
 function toggle(arr: string[], v: string) {
   return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
+}
+
+// Radix SelectValue doesn't resolve label text until SelectContent mounts (SSR mismatch).
+// Render the label ourselves and skip SelectValue to guarantee correct Thai display.
+function RoomTypeSelect({
+  value,
+  onChange,
+}: {
+  value: Zone["roomType"];
+  onChange: (v: Zone["roomType"]) => void;
+}) {
+  const label = ROOM_TYPES.find((rt) => rt.key === value)?.label ?? value;
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as Zone["roomType"])}>
+      <SelectTrigger
+        className="w-36 h-8 text-sm font-medium"
+        style={{ background: "#fff", borderColor: "var(--border)" }}
+      >
+        <span className="truncate">{label}</span>
+      </SelectTrigger>
+      <SelectContent>
+        {ROOM_TYPES.map((rt) => (
+          <SelectItem key={rt.key} value={rt.key}>
+            {rt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 function ZoneCard({ zone, index }: { zone: Zone; index: number }) {
@@ -32,32 +61,13 @@ function ZoneCard({ zone, index }: { zone: Zone; index: number }) {
         className="flex items-center gap-3 px-4 py-2.5"
         style={{ background: "var(--secondary)", borderBottom: "1px solid var(--border)" }}
       >
-        {/* Binder tab badge */}
-        <div className="zone-tab" aria-label={`Zone ${zoneNum}`}>
-          Z{zoneNum}
-        </div>
+        <div className="zone-tab" aria-label={`Zone ${zoneNum}`}>Z{zoneNum}</div>
 
-        {/* Room type */}
-        <Select
+        <RoomTypeSelect
           value={zone.roomType}
-          onValueChange={(v) => updateZone(zone.id, { roomType: v as Zone["roomType"] })}
-        >
-          <SelectTrigger
-            className="w-36 h-8 text-sm font-medium"
-            style={{ background: "#fff", borderColor: "var(--border)" }}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {ROOM_TYPES.map((rt) => (
-              <SelectItem key={rt.key} value={rt.key}>
-                {rt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={(v) => updateZone(zone.id, { roomType: v })}
+        />
 
-        {/* Zone name input */}
         <Input
           className="flex-1 h-8 text-sm"
           style={{ background: "#fff", borderColor: "var(--border)" }}
@@ -66,7 +76,6 @@ function ZoneCard({ zone, index }: { zone: Zone; index: number }) {
           onChange={(e) => updateZone(zone.id, { name: e.target.value })}
         />
 
-        {/* Item count badge */}
         {zone.items.length > 0 && (
           <span
             className="shrink-0 text-xs px-2 py-0.5 rounded-full font-medium"
@@ -127,7 +136,10 @@ function ZoneCard({ zone, index }: { zone: Zone; index: number }) {
       {/* Add item */}
       <div
         className="px-4 py-2.5"
-        style={{ borderTop: zone.items.length > 0 ? "1px solid var(--border)" : "none", background: "#fafcff" }}
+        style={{
+          borderTop: zone.items.length > 0 ? "1px solid var(--border)" : "none",
+          background: "#fafcff",
+        }}
       >
         <Button
           variant="outline"
@@ -144,6 +156,45 @@ function ZoneCard({ zone, index }: { zone: Zone; index: number }) {
   );
 }
 
+// Add-zone control shown below all zone cards
+function AddZoneRow() {
+  const { addZone } = useReport();
+  const [newRoom, setNewRoom] = useState<RoomType>(ROOM_TYPES[0].key);
+  const label = ROOM_TYPES.find((rt) => rt.key === newRoom)?.label ?? newRoom;
+
+  return (
+    <div
+      className="flex items-center gap-3 rounded-lg border-2 border-dashed px-4 py-3"
+      style={{ borderColor: "var(--border)" }}
+    >
+      <Select value={newRoom} onValueChange={(v) => setNewRoom(v as RoomType)}>
+        <SelectTrigger
+          className="h-9 w-40 text-sm"
+          style={{ background: "var(--card)", borderColor: "var(--border)" }}
+        >
+          <span className="truncate">{label}</span>
+        </SelectTrigger>
+        <SelectContent>
+          {ROOM_TYPES.map((rt) => (
+            <SelectItem key={rt.key} value={rt.key}>
+              {rt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Button size="sm" className="h-9 px-4" onClick={() => addZone(newRoom)}>
+        <Plus className="h-4 w-4" />
+        เพิ่ม zone
+      </Button>
+
+      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>
+        เลือกประเภทห้อง แล้วกดเพิ่ม
+      </span>
+    </div>
+  );
+}
+
 export function ZoneList() {
   const { report } = useReport();
   return (
@@ -151,6 +202,7 @@ export function ZoneList() {
       {report.zones.map((z, i) => (
         <ZoneCard key={z.id} zone={z} index={i} />
       ))}
+      <AddZoneRow />
     </div>
   );
 }

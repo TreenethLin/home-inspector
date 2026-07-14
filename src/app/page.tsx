@@ -24,7 +24,11 @@ export default function Home() {
           <Button
             size="sm"
             onClick={() => exportXlsx(report)}
-            style={{ background: "rgba(255,255,255,0.15)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
+            style={{
+              background: "rgba(255,255,255,0.15)",
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.3)",
+            }}
             className="hover:bg-white/25"
           >
             <FileDown className="h-4 w-4" />
@@ -33,7 +37,11 @@ export default function Home() {
           <Button
             size="sm"
             onClick={() => exportPdf(report)}
-            style={{ background: "rgba(255,255,255,0.1)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
+            style={{
+              background: "rgba(255,255,255,0.1)",
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.3)",
+            }}
             className="hover:bg-white/20"
           >
             <FileText className="h-4 w-4" />
@@ -46,18 +54,7 @@ export default function Home() {
       <main className="mx-auto w-full max-w-5xl px-6 py-5 space-y-5">
         <Toolbar />
         <MetaForm />
-        {report.zones.length > 0 ? (
-          <ZoneList />
-        ) : (
-          <div
-            className="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center"
-            style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
-          >
-            <div className="text-4xl mb-3 opacity-30">📋</div>
-            <p className="text-sm font-medium">ยังไม่มี zone ในรายงานนี้</p>
-            <p className="text-xs mt-1 opacity-70">กด "เพิ่ม zone" เพื่อเริ่มกรอกข้อมูล</p>
-          </div>
-        )}
+        <ZoneList />
       </main>
     </div>
   );
