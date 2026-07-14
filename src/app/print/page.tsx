@@ -139,7 +139,7 @@ export default function PrintPage() {
   const [report, setReport] = useState<Report | null>(null);
 
   useEffect(() => {
-    const s = sessionStorage.getItem("print-report");
+    const s = localStorage.getItem("print-report");
     if (s) setReport(JSON.parse(s));
   }, []);
 
@@ -152,7 +152,7 @@ export default function PrintPage() {
   return (
     <div>
       <div className="no-print">
-        <h2>ตัวอย่างรายงาน — กด Ctrl+P เพื่อพิมพ์/บันทึก PDF</h2>
+        <h2>ตัวอย่างรายงาน — กดปุ่มด้านขวาเพื่อพิมพ์ / บันทึกเป็น PDF</h2>
         <button
           onClick={() => window.print()}
           style={{
