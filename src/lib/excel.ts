@@ -73,26 +73,26 @@ function plainStyle(src: Partial<ExcelJS.Style>): Partial<ExcelJS.Style> {
   return s;
 }
 
-// Uniform type scale for the 22-row form block
+// Uniform type scale for the 22-row form block — mirrors Summary sheet (16pt base)
 const ROW_SCALE: Record<number, { size: number; bold?: boolean }> = {
-  1:  { size: 9 },
-  2:  { size: 13, bold: true },
-  3:  { size: 13, bold: true },
-  4:  { size: 11 },
-  5:  { size: 11 },
-  6:  { size: 11 },
-  7:  { size: 10 },
-  8:  { size: 10 },
-  9:  { size: 10 },
-  10: { size: 11 },
-  11: { size: 9 },
-  12: { size: 10, bold: true },
-  13: { size: 11 }, 14: { size: 11 },
-  15: { size: 11 }, 16: { size: 11 },
-  17: { size: 11 }, 18: { size: 11 },
-  19: { size: 11 }, 20: { size: 11 },
-  21: { size: 11 },
-  22: { size: 9 },
+  1:  { size: 16 },
+  2:  { size: 20, bold: true },
+  3:  { size: 18, bold: true },
+  4:  { size: 16 },
+  5:  { size: 16 },
+  6:  { size: 16 },
+  7:  { size: 16 },
+  8:  { size: 15, bold: true },
+  9:  { size: 15, bold: true },
+  10: { size: 16 },
+  11: { size: 16 },
+  12: { size: 16, bold: true },
+  13: { size: 16 }, 14: { size: 16 },
+  15: { size: 16 }, 16: { size: 16 },
+  17: { size: 16 }, 18: { size: 16 },
+  19: { size: 16 }, 20: { size: 16 },
+  21: { size: 16 },
+  22: { size: 16 },
 };
 
 function applyTypeScale(ws: ExcelJS.Worksheet): void {

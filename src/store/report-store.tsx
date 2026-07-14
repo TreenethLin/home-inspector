@@ -5,6 +5,7 @@ import { emptyReport, newZone, newItem } from "@/lib/constants";
 
 interface Ctx {
   report: Report;
+  reportId: string | null; // null = unsaved draft
   setMeta: (k: keyof Report["meta"], v: string) => void;
   addZone: (rt: RoomType) => void;
   updateZone: (id: string, patch: Partial<Zone>) => void;
@@ -12,7 +13,7 @@ interface Ctx {
   addItem: (zoneId: string) => void;
   updateItem: (zoneId: string, itemId: string, patch: Partial<Item>) => void;
   removeItem: (zoneId: string, itemId: string) => void;
-  loadReport: (r: Report) => void;
+  loadReport: (r: Report, id: string) => void;
   reset: () => void;
 }
 
@@ -20,6 +21,7 @@ const C = createContext<Ctx | null>(null);
 
 export function ReportProvider({ children }: { children: ReactNode }) {
   const [report, setReport] = useState<Report>(emptyReport);
+  const [reportId, setReportId] = useState<string | null>(null);
 
   const setMeta = useCallback((k: keyof Report["meta"], v: string) =>
     setReport((r) => ({ ...r, meta: { ...r.meta, [k]: v } })), []);
@@ -55,11 +57,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       ),
     })), []);
 
-  const loadReport = useCallback((r: Report) => setReport(r), []);
-  const reset = useCallback(() => setReport(emptyReport()), []);
+  const loadReport = useCallback((r: Report, id: string) => { setReport(r); setReportId(id); }, []);
+  const reset = useCallback(() => { setReport(emptyReport()); setReportId(null); }, []);
 
   return (
-    <C.Provider value={{ report, setMeta, addZone, updateZone, removeZone, addItem, updateItem, removeItem, loadReport, reset }}>
+    <C.Provider value={{ report, reportId, setMeta, addZone, updateZone, removeZone, addItem, updateItem, removeItem, loadReport, reset }}>
       {children}
     </C.Provider>
   );

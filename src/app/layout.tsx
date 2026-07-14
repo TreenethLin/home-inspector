@@ -3,6 +3,8 @@ import { Sarabun } from "next/font/google";
 import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ReportProvider } from "@/store/report-store";
+import { NavProvider } from "@/store/nav-store";
+import { SettingsProvider } from "@/store/settings-store";
 import { Toaster } from "sonner";
 
 const sarabun = Sarabun({
@@ -33,7 +35,7 @@ export default function RootLayout({
       className={`${sarabun.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <ReportProvider>{children}</ReportProvider>
+        <SettingsProvider><NavProvider><ReportProvider>{children}</ReportProvider></NavProvider></SettingsProvider>
         <Toaster richColors position="bottom-right" toastOptions={{ style: { fontFamily: "var(--font-sarabun), sans-serif" } }} />
       </body>
     </html>

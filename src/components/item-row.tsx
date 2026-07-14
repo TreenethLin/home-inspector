@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useReport } from "@/store/report-store";
 import type { Item } from "@/lib/types";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Trash2, ImagePlus, ZoomIn, X } from "lucide-react";
 import { STATUSES, PASS } from "@/lib/constants";
 import { pickPhotos } from "@/lib/tauri-bridge";
+import { useSettings } from "@/store/settings-store";
+import { ComboInput } from "@/components/combo-input";
+import { DatePicker } from "@/components/date-picker";
 
 function statusBorderClass(s: string) {
   if (s.includes("ผ่าน"))        return "item-pass";
@@ -41,6 +45,7 @@ export function ItemRow({
   itemIndex: number;
 }) {
   const { updateItem, removeItem } = useReport();
+  const { settings } = useSettings();
   const nonPass = item.status !== PASS;
   const [lightbox, setLightbox] = useState(false);
 
@@ -192,38 +197,57 @@ export function ItemRow({
           className="mt-3 ml-9 grid grid-cols-2 md:grid-cols-4 gap-2 pt-2.5 border-t"
           style={{ borderColor: "var(--border)" }}
         >
-          {(
-            [
-              ["cause",    "สาเหตุปัญหา",    "text"],
-              ["fixer",    "ผู้แก้ไข",        "text"],
-              ["notified", "วันที่แจ้ง",      "date"],
-              ["due",      "กำหนดแล้วเสร็จ", "date"],
-            ] as const
-          ).map(([k, l, t]) => (
-            <div key={k} className="grid gap-1">
-              <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>
-                {l}
-              </label>
-              <Input
-                type={t}
-                value={item[k]}
-                onChange={(e) => updateItem(zoneId, item.id, { [k]: e.target.value })}
-                className="h-8 text-sm"
-                style={{ borderColor: "var(--border)" }}
+          {/* cause */}
+          <div className="grid gap-1">
+            <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>สาเหตุปัญหา</label>
+            <Input
+              value={item.cause}
+              onChange={(e) => updateItem(zoneId, item.id, { cause: e.target.value })}
+              className="h-8 text-sm"
+              style={{ borderColor: "var(--border)" }}
+            />
+          </div>
+
+          {/* fixer — combobox */}
+          <div className="grid gap-1">
+            <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>ผู้แก้ไข</label>
+            <div className="rounded-md border text-sm" style={{ borderColor: "var(--border)" }}>
+              <ComboInput
+                value={item.fixer}
+                onChange={(v) => updateItem(zoneId, item.id, { fixer: v })}
+                options={settings.fixers}
+                placeholder="ชื่อผู้แก้ไข"
               />
             </div>
-          ))}
+          </div>
+
+          {/* notified */}
+          <div className="grid gap-1">
+            <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>วันที่แจ้ง</label>
+            <DatePicker
+              value={item.notified}
+              onChange={(v) => updateItem(zoneId, item.id, { notified: v })}
+            />
+          </div>
+
+          {/* due */}
+          <div className="grid gap-1">
+            <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>กำหนดแล้วเสร็จ</label>
+            <DatePicker
+              value={item.due}
+              onChange={(v) => updateItem(zoneId, item.id, { due: v })}
+            />
+          </div>
         </div>
       )}
 
-      {/* ── Lightbox overlay ── */}
-      {lightbox && photoUrl && (
+      {/* ── Lightbox overlay — portal to body so fieldset disabled doesn't block it ── */}
+      {lightbox && photoUrl && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center"
           style={{ background: "rgba(0,0,0,0.85)" }}
           onClick={() => setLightbox(false)}
         >
-          {/* Close button */}
           <button
             className="absolute top-4 right-4 rounded-full p-1.5 transition-colors"
             style={{ background: "rgba(255,255,255,0.2)", color: "#fff" }}
@@ -232,15 +256,14 @@ export function ItemRow({
           >
             <X className="h-5 w-5" />
           </button>
-
-          {/* Full-size image — click on image won't close */}
           <img
             src={photoUrl}
             alt="photo full size"
             className="max-w-[90vw] max-h-[90vh] object-contain rounded shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           />
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
