@@ -1,13 +1,7 @@
 import * as ExcelJS from "exceljs";
 import type { Report, RoomType } from "./types";
 import { ROOM_SHEET, CATEGORIES } from "./constants";
-import {
-  BLOCKS_PER_SHEET,
-  ITEMS_PER_BLOCK,
-  headerCell,
-  itemCell,
-  summaryCell,
-} from "./template-map";
+import { ITEMS_PER_BLOCK, headerCell, itemCell, summaryCell } from "./template-map";
 import { summaryRows } from "./summary";
 
 const META_LABEL: Record<string, string> = {
@@ -21,39 +15,121 @@ const META_LABEL: Record<string, string> = {
 export const metaText = (field: keyof Report["meta"], value: string) =>
   `${META_LABEL[field]} : ${value}`;
 
-// embedded photo size in pixels (photo cell ~ col C width, row height ~185pt). Tunable.
+// Photo size in pixels (col C ≈ 36.8 wide, item rows ≈ 185pt tall)
 const PHOTO_EXT = { width: 250, height: 235 };
 
+// ── Output: 1 worksheet per zone (exact template form), + Summary ──
 export async function fillTemplate(report: Report, template: ArrayBuffer): Promise<ArrayBuffer> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(template);
+  const srcWb = new ExcelJS.Workbook();
+  await srcWb.xlsx.load(template);
 
-  // per-sheet cursor of the next free block
-  const cursor: Record<string, number> = {};
-  (Object.keys(ROOM_SHEET) as RoomType[]).forEach((rt) => (cursor[rt] = 0));
+  const outWb = new ExcelJS.Workbook();
 
   for (const zone of report.zones) {
-    const sheetName = ROOM_SHEET[zone.roomType];
-    const ws = wb.getWorksheet(sheetName);
-    if (!ws) throw new Error(`sheet not found: ${sheetName}`);
-    const b = cursor[zone.roomType];
-    if (b >= BLOCKS_PER_SHEET) {
-      throw new Error(`sheet full: ${sheetName} (max ${BLOCKS_PER_SHEET} zones)`);
+    const srcSheetName = ROOM_SHEET[zone.roomType as RoomType];
+    const srcWs = srcWb.getWorksheet(srcSheetName);
+    if (!srcWs) throw new Error(`template sheet not found: ${srcSheetName}`);
+
+    const sheetName = safeSheetName(zone.name || zone.roomType);
+    const dstWs = outWb.addWorksheet(sheetName);
+
+    copyBlock(srcWs, dstWs);
+    fillBlock(dstWs, 0, report, zone);
+  }
+
+  const rows = summaryRows(report);
+  if (rows.length > 0) {
+    const srcSummary = srcWb.getWorksheet("Summary 1st. (Form)");
+    if (srcSummary) {
+      const dstSummary = outWb.addWorksheet("Summary");
+      copySheet(srcSummary, dstSummary);
+      fillSummary(dstSummary, report);
     }
-    cursor[zone.roomType] = b + 1;
-    fillBlock(ws, b, report, zone);
   }
 
-  // clear any blocks not used in every room sheet
-  for (const rt of Object.keys(ROOM_SHEET) as RoomType[]) {
-    clearRemaining(wb.getWorksheet(ROOM_SHEET[rt])!, cursor[rt]);
-  }
-
-  fillSummary(wb.getWorksheet("Summary 1st. (Form)")!, report);
-
-  const out = await wb.xlsx.writeBuffer();
+  const out = await outWb.xlsx.writeBuffer();
   const bytes = new Uint8Array(out as unknown as ArrayBuffer);
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+}
+
+// ── Helpers ──
+
+function safeSheetName(name: string): string {
+  return name.replace(/[\\/*?:[\]]/g, "-").slice(0, 31);
+}
+
+function parseA1(addr: string): { row: number; col: number } | null {
+  const m = addr.replace(/\$/g, "").match(/^([A-Z]+)(\d+)$/);
+  if (!m) return null;
+  const col = m[1].split("").reduce((n, ch) => n * 26 + (ch.charCodeAt(0) - 64), 0);
+  return { row: parseInt(m[2]), col };
+}
+
+// Copy block 0 layout (rows 1-22, cols 1-8) from template sheet → destination sheet
+function copyBlock(srcWs: ExcelJS.Worksheet, dstWs: ExcelJS.Worksheet): void {
+  const BLOCK_ROWS = 22;
+  const BLOCK_COLS = 8;
+
+  for (let c = 1; c <= BLOCK_COLS; c++) {
+    const w = srcWs.getColumn(c).width;
+    if (w) dstWs.getColumn(c).width = w;
+  }
+  for (let r = 1; r <= BLOCK_ROWS; r++) {
+    const srcRow = srcWs.getRow(r);
+    const dstRow = dstWs.getRow(r);
+    if (srcRow.height) dstRow.height = srcRow.height;
+    for (let c = 1; c <= BLOCK_COLS; c++) {
+      const sc = srcRow.getCell(c);
+      const dc = dstRow.getCell(c);
+      dc.value = sc.value;
+      dc.style = JSON.parse(JSON.stringify(sc.style));
+    }
+  }
+  (srcWs.model.merges as string[] | undefined || []).forEach((m) => {
+    const [from, to] = m.split(":");
+    const f = parseA1(from);
+    const t = parseA1(to);
+    if (!f || !t) return;
+    if (f.row >= 1 && t.row <= BLOCK_ROWS && f.col >= 1 && t.col <= BLOCK_COLS) {
+      try { dstWs.mergeCells(f.row, f.col, t.row, t.col); } catch (_) {}
+    }
+  });
+
+  dstWs.pageSetup.printArea = "A1:H22";
+  dstWs.pageSetup.fitToPage = true;
+  dstWs.pageSetup.fitToWidth = 1;
+  dstWs.pageSetup.fitToHeight = 1;
+  dstWs.pageSetup.orientation = "portrait";
+  if (srcWs.pageSetup.margins) dstWs.pageSetup.margins = srcWs.pageSetup.margins;
+}
+
+// Copy full sheet (for Summary)
+function copySheet(srcWs: ExcelJS.Worksheet, dstWs: ExcelJS.Worksheet): void {
+  const rows = srcWs.rowCount;
+  const cols = srcWs.columnCount;
+  for (let c = 1; c <= cols; c++) {
+    const w = srcWs.getColumn(c).width;
+    if (w) dstWs.getColumn(c).width = w;
+  }
+  for (let r = 1; r <= rows; r++) {
+    const srcRow = srcWs.getRow(r);
+    const dstRow = dstWs.getRow(r);
+    if (srcRow.height) dstRow.height = srcRow.height;
+    for (let c = 1; c <= cols; c++) {
+      const sc = srcRow.getCell(c);
+      const dc = dstRow.getCell(c);
+      dc.value = sc.value;
+      dc.style = JSON.parse(JSON.stringify(sc.style));
+    }
+  }
+  (srcWs.model.merges as string[] | undefined || []).forEach((m) => {
+    const [from, to] = m.split(":");
+    const f = parseA1(from);
+    const t = parseA1(to);
+    if (!f || !t) return;
+    try { dstWs.mergeCells(f.row, f.col, t.row, t.col); } catch (_) {}
+  });
+  dstWs.pageSetup = { ...srcWs.pageSetup };
 }
 
 const xy = (c: { row: number; col: number }): [number, number] => [c.row, c.col];
@@ -80,7 +156,6 @@ function fillBlock(
   set(ws, ...xy(headerCell(b, "inspector")), metaText("inspector", m.inspector));
   set(ws, ...xy(headerCell(b, "date")), metaText("date", m.date));
 
-  // categories: bold the selected ones (labels already in template)
   for (const c of CATEGORIES) {
     const [r, col] = xy(headerCell(b, c.code));
     const cell = cellAt(ws, r, col);
@@ -105,23 +180,10 @@ function fillBlock(
         ws.addImage(id, { tl: { col: pc - 1, row: pr - 1 }, ext: PHOTO_EXT, editAs: "oneCell" });
       }
     } else {
-      // clear unused item row (template ships ● รอแก้ไข here)
       set(ws, nr, nc, null);
       set(ws, dr, dc, null);
       set(ws, sr, sc, null);
       set(ws, otr, otc, null);
-    }
-  }
-}
-
-function clearRemaining(ws: ExcelJS.Worksheet, fromBlock: number) {
-  for (let b = fromBlock; b < BLOCKS_PER_SHEET; b++) {
-    set(ws, ...xy(headerCell(b, "zone")), "ZONE :");
-    for (let i = 0; i < ITEMS_PER_BLOCK; i++) {
-      set(ws, ...xy(itemCell(b, i, "no")), null);
-      set(ws, ...xy(itemCell(b, i, "desc")), null);
-      set(ws, ...xy(itemCell(b, i, "status")), null);
-      set(ws, ...xy(itemCell(b, i, "note")), null);
     }
   }
 }
@@ -147,19 +209,8 @@ function fillSummary(ws: ExcelJS.Worksheet, report: Report) {
     set(ws, ...xy(summaryCell(n, "due")), r.due);
     set(ws, ...xy(summaryCell(n, "note")), r.note);
   });
-  // clear leftover numbered rows (template ships 1..10 with ● ผ่าน)
   for (let n = rows.length + 1; n <= 10; n++) {
-    for (const f of [
-      "no",
-      "zone",
-      "desc",
-      "cause",
-      "status",
-      "fixer",
-      "notified",
-      "due",
-      "note",
-    ] as const) {
+    for (const f of ["no", "zone", "desc", "cause", "status", "fixer", "notified", "due", "note"] as const) {
       set(ws, ...xy(summaryCell(n, f)), null);
     }
   }
