@@ -18,8 +18,27 @@ export async function exportXlsx(report: Report) {
   await saveBytes(name, buf, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }
 
+// ArrayBuffer → base64 data URL for JSON-safe sessionStorage serialization
+function photoToDataUrl(buf: ArrayBuffer, type: "jpeg" | "png"): string {
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+  return `data:image/${type};base64,${btoa(binary)}`;
+}
+
 export async function exportPdf(report: Report) {
-  sessionStorage.setItem("print-report", JSON.stringify(report));
+  // ArrayBuffer is not JSON-serializable — convert photos to data URLs first
+  const payload = {
+    ...report,
+    zones: report.zones.map((z) => ({
+      ...z,
+      items: z.items.map((it) => ({
+        ...it,
+        photo: it.photo && it.photoType ? photoToDataUrl(it.photo, it.photoType) : undefined,
+      })),
+    })),
+  };
+  sessionStorage.setItem("print-report", JSON.stringify(payload));
   window.open("/print/", "_blank");
 }
 

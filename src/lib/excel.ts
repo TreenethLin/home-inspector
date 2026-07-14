@@ -65,6 +65,14 @@ function parseA1(addr: string): { row: number; col: number } | null {
   return { row: parseInt(m[2]), col };
 }
 
+// Strip background fill + normalize font color to black — keep only borders/bold/alignment
+function plainStyle(src: Partial<ExcelJS.Style>): Partial<ExcelJS.Style> {
+  const s = JSON.parse(JSON.stringify(src)) as Partial<ExcelJS.Style>;
+  s.fill = { type: "pattern", pattern: "none" } as ExcelJS.Fill;
+  if (s.font) s.font = { ...s.font, color: { argb: "FF000000" } };
+  return s;
+}
+
 // Copy block 0 layout (rows 1-22, cols 1-8) from template sheet → destination sheet
 function copyBlock(srcWs: ExcelJS.Worksheet, dstWs: ExcelJS.Worksheet): void {
   const BLOCK_ROWS = 22;
@@ -82,7 +90,7 @@ function copyBlock(srcWs: ExcelJS.Worksheet, dstWs: ExcelJS.Worksheet): void {
       const sc = srcRow.getCell(c);
       const dc = dstRow.getCell(c);
       dc.value = sc.value;
-      dc.style = JSON.parse(JSON.stringify(sc.style));
+      dc.style = plainStyle(sc.style) as any;
     }
   }
   (srcWs.model.merges as string[] | undefined || []).forEach((m) => {
@@ -119,7 +127,7 @@ function copySheet(srcWs: ExcelJS.Worksheet, dstWs: ExcelJS.Worksheet): void {
       const sc = srcRow.getCell(c);
       const dc = dstRow.getCell(c);
       dc.value = sc.value;
-      dc.style = JSON.parse(JSON.stringify(sc.style));
+      dc.style = plainStyle(sc.style) as any;
     }
   }
   (srcWs.model.merges as string[] | undefined || []).forEach((m) => {

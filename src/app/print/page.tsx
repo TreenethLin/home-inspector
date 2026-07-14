@@ -102,12 +102,11 @@ function ZoneForm({
             <tr key={i}>
               <td className="col-no">{pageStart + i}</td>
               <td className="col-photo">
-                {it.photo && it.photoType ? (
+                {it.photo ? (
                   <img
                     className="item-photo"
-                    src={URL.createObjectURL(
-                      new Blob([it.photo], { type: `image/${it.photoType}` }),
-                    )}
+                    /* photo is serialized as a data URL string via exportPdf */
+                    src={it.photo as unknown as string}
                     alt=""
                   />
                 ) : null}
