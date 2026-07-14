@@ -65,11 +65,11 @@ function parseA1(addr: string): { row: number; col: number } | null {
   return { row: parseInt(m[2]), col };
 }
 
-// Strip background fill + normalize font color to black — keep only borders/bold/alignment
+// Strip background fill, normalize font to Sarabun black — keep borders/bold/alignment
 function plainStyle(src: Partial<ExcelJS.Style>): Partial<ExcelJS.Style> {
   const s = JSON.parse(JSON.stringify(src)) as Partial<ExcelJS.Style>;
   s.fill = { type: "pattern", pattern: "none" } as ExcelJS.Fill;
-  if (s.font) s.font = { ...s.font, color: { argb: "FF000000" } };
+  s.font = { ...(s.font ?? {}), name: "Sarabun", color: { argb: "FF000000" } };
   return s;
 }
 
