@@ -10,7 +10,7 @@ const r = (zones: Report["zones"]): Report => ({
 
 describe("summaryRows", () => {
   it("excludes PASS items", () => {
-    const it1 = { ...newItem(), desc: "รอยร้าว", status: "● รอแก้ไข", cause: "ฐานรองตัว" };
+    const it1 = { ...newItem(), desc: "รอยร้าว", status: "● รอแก้ไข" as const, cause: "ฐานรองตัว" };
     const it2 = { ...newItem(), desc: "ปกติ", status: PASS };
     const rep = r([{ ...newZone("bedroom"), name: "01) ห้องนอน-1", items: [it1, it2] }]);
     expect(summaryRows(rep)).toHaveLength(1);
@@ -22,8 +22,8 @@ describe("summaryRows", () => {
     });
   });
   it("numbers rows sequentially across zones", () => {
-    const a = { ...newItem(), status: "● รอแก้ไข" };
-    const b = { ...newItem(), status: "● แก้ไขใหม่" };
+    const a = { ...newItem(), status: "● รอแก้ไข" as const };
+    const b = { ...newItem(), status: "● แก้ไขใหม่" as const };
     const rep = r([
       { ...newZone("bedroom"), name: "Z1", items: [a] },
       { ...newZone("bathroom"), name: "Z2", items: [b] },

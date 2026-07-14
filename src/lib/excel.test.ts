@@ -6,7 +6,8 @@ import { fillTemplate } from "./excel";
 import { newZone, newItem } from "./constants";
 import type { Report } from "./types";
 
-const TEMPLATE = await readFile(join(process.cwd(), "public", "template.xlsx"));
+const _templateBuf = await readFile(join(process.cwd(), "public", "template.xlsx"));
+const TEMPLATE: ArrayBuffer = _templateBuf.buffer.slice(_templateBuf.byteOffset, _templateBuf.byteOffset + _templateBuf.byteLength) as ArrayBuffer;
 
 // minimal 1x1 red PNG (valid image bytes for addImage)
 const PNG_1x1 = Uint8Array.from(

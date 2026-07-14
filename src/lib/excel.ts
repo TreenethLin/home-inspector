@@ -100,9 +100,8 @@ function fillBlock(
       set(ws, sr, sc, it.status);
       set(ws, otr, otc, it.note);
       if (it.photo && it.photoType) {
-        const buf =
-          typeof Buffer !== "undefined" ? Buffer.from(it.photo) : (it.photo as unknown as Buffer);
-        const id = ws.workbook.addImage({ buffer: buf, extension: it.photoType });
+        const buf = Buffer.from(it.photo);
+        const id = ws.workbook.addImage({ buffer: buf as any, extension: it.photoType });
         ws.addImage(id, { tl: { col: pc - 1, row: pr - 1 }, ext: PHOTO_EXT, editAs: "oneCell" });
       }
     } else {
