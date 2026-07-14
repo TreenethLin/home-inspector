@@ -162,6 +162,12 @@ body { background: #e8e8e8; margin: 0; }
 
 /* ── Print media ── */
 @media print {
+  /* Force background colors/images to print (browsers drop them by default,
+     which turned the navy header bands + white text invisible) */
+  html, body, .print-body, .print-body * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   body { background: #fff; }
   .no-print { display: none; }
   .print-body { padding-top: 0; }
